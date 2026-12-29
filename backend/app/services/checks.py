@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models import CheckResult, CheckStatus, Endpoint, Incident, MaintenanceWindow
 from app.services.audit import record_audit
-from app.services.monitor import probe_url
+from app.services.monitor import probe_endpoint
 from app.services.notifications import send_alert
 
 
@@ -22,12 +22,7 @@ async def execute_check(db: AsyncSession, endpoint: Endpoint) -> CheckResult:
             .limit(max(endpoint.failure_threshold, endpoint.recovery_threshold, 1))
         )
     ).all()
-    probe = await probe_url(
-        endpoint.url,
-        endpoint.method,
-        endpoint.expected_status,
-        endpoint.timeout_seconds,
-    )
+    probe = await probe_endpoint(endpoint)
     result = CheckResult(
         endpoint_id=endpoint.id,
         status=CheckStatus.up if probe.is_up else CheckStatus.down,
@@ -110,13 +105,24 @@ async def execute_check(db: AsyncSession, endpoint: Endpoint) -> CheckResult:
             f"{endpoint.name} recovered",
             actor="system",
         )
-        alert_event = ("recovery", f"Service recovered with HTTP {result.status_code}")
+        recovered = (
+            f"Service recovered with HTTP {result.status_code}"
+            if result.status_code
+            else "Service recovered"
+        )
+        alert_event = ("recovery", recovered)
 
     await db.commit()
     await db.refresh(result)
 
     if alert_event is not None:
-        await send_alert(alert_event[0], endpoint.name, alert_event[1])
+        await send_alert(
+            alert_event[0],
+            endpoint.name,
+            alert_event[1],
+            target=endpoint.url,
+            monitor_type=getattr(endpoint, "monitor_type", "http"),
+        )
 
     payload = {
         "endpoint_id": str(endpoint.id),
@@ -127,11 +133,14 @@ async def execute_check(db: AsyncSession, endpoint: Endpoint) -> CheckResult:
         "latency_ms": result.latency_ms,
         "checked_at": result.checked_at.isoformat(),
     }
-    redis = Redis.from_url(settings.redis_url, decode_responses=True)
-    try:
-        await redis.publish("pulsewatch:checks", json.dumps(payload))
-    finally:
-        await redis.aclose()
+    if settings.redis_url:
+        redis = Redis.from_url(settings.redis_url, decode_responses=True)
+        try:
+            await redis.publish("pulsewatch:checks", json.dumps(payload))
+        except Exception:  # noqa: BLE001 - live events are best-effort
+            pass
+        finally:
+            await redis.aclose()
 
     return result
 
