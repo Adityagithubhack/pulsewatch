@@ -1,15 +1,22 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 from app.models import CheckStatus
-from app.services.url_safety import validate_monitor_url
+from app.services.url_safety import validate_monitor_host, validate_monitor_url
+
+
+MONITOR_TYPES = {"http", "keyword", "ping", "port"}
 
 
 class EndpointCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
+    monitor_type: str = "http"
     url: str = Field(max_length=2048)
+    keyword: str | None = Field(default=None, max_length=200)
+    keyword_mode: str = "exists"
+    target_port: int | None = Field(default=None, ge=1, le=65535)
     method: str = "GET"
     interval_seconds: int = Field(default=60, ge=30, le=86400)
     timeout_seconds: int = Field(default=10, ge=1, le=30)
@@ -18,7 +25,36 @@ class EndpointCreate(BaseModel):
     recovery_threshold: int = Field(default=1, ge=1, le=10)
     ssl_expiry_enabled: bool = True
 
-    _validate_url = field_validator("url")(validate_monitor_url)
+    @field_validator("monitor_type")
+    @classmethod
+    def validate_monitor_type(cls, value: str) -> str:
+        value = value.lower()
+        if value not in MONITOR_TYPES:
+            raise ValueError("Monitor type must be http, keyword, ping, or port")
+        return value
+
+    @field_validator("keyword_mode")
+    @classmethod
+    def validate_keyword_mode(cls, value: str) -> str:
+        value = value.lower()
+        if value not in {"exists", "not_exists"}:
+            raise ValueError("Keyword mode must be exists or not_exists")
+        return value
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "EndpointCreate":
+        if self.monitor_type in {"http", "keyword"}:
+            self.url = validate_monitor_url(self.url)
+        else:
+            self.url = validate_monitor_host(self.url)
+        if self.monitor_type == "keyword":
+            if not self.keyword or not self.keyword.strip():
+                raise ValueError("Keyword monitors need a keyword to look for")
+            self.keyword = self.keyword.strip()
+            self.method = "GET"
+        if self.monitor_type == "port" and self.target_port is None:
+            raise ValueError("Port monitors need a target port")
+        return self
 
     @field_validator("method")
     @classmethod
@@ -31,6 +67,9 @@ class EndpointCreate(BaseModel):
 
 class EndpointUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
+    keyword: str | None = Field(default=None, max_length=200)
+    keyword_mode: str | None = None
+    target_port: int | None = Field(default=None, ge=1, le=65535)
     interval_seconds: int | None = Field(default=None, ge=30, le=86400)
     timeout_seconds: int | None = Field(default=None, ge=1, le=30)
     expected_status: int | None = Field(default=None, ge=100, le=599)
@@ -67,7 +106,11 @@ class EndpointRead(BaseModel):
 
     id: uuid.UUID
     name: str
+    monitor_type: str = "http"
     url: str
+    keyword: str | None = None
+    keyword_mode: str = "exists"
+    target_port: int | None = None
     method: str
     interval_seconds: int
     timeout_seconds: int
