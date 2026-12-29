@@ -150,3 +150,21 @@ h2 { margin: 0; font-size: 18px; letter-spacing: -.025em; }
 }
 
 .public-status-page { width: min(760px, calc(100% - 30px)); min-height: 100vh; margin: 0 auto; padding-bottom: 50px; }.public-status-page > header { height: 72px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 10px; }.public-brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 13px; font-weight: 750; text-decoration: none; }.public-brand .brand-mark { width: 27px; height: 27px; }.status-hero { padding: 54px 0 27px; }.status-hero h1 { font-size: 36px; }.status-hero > p:last-child { margin: 10px 0 0; color: var(--muted); font-size: 12px; }.public-state { min-height: 70px; display: flex; align-items: center; gap: 13px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 11px; background: #0e141d; }.public-state > i { width: 11px; height: 11px; border-radius: 50%; }.public-state.operational { border-color: #24523f; background: linear-gradient(90deg, #102a20, #0e141d); }.public-state.operational > i { background: var(--green); box-shadow: 0 0 14px var(--green); }.public-state.degraded, .public-state.error-state { border-color: #5b3e26; }.public-state.degraded > i, .public-state.error-state > i { background: var(--amber); }.public-state strong, .public-state span { display: block; }.public-state strong { font-size: 12px; text-transform: capitalize; }.public-state span { margin-top: 4px; color: var(--muted); font-size: 9px; }.public-services { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }.public-section-title { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--line-soft); }.public-section-title h2 { font-size: 13px; }.public-section-title span { color: var(--muted-2); font-size: 9px; }.public-services article { min-height: 65px; display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-top: 1px solid var(--line-soft); }.public-services article:first-of-type { border-top: 0; }.public-services article strong, .public-services article div span { display: block; }.public-services article strong { font-size: 11px; }.public-services article div span { margin-top: 4px; color: var(--muted-2); font-size: 8px; }.public-service-state { padding: 5px 7px; border-radius: 999px; color: #a7afbd; background: #1a202b; font-size: 8px; font-weight: 750; text-transform: capitalize; }.public-service-state.up { color: var(--green); background: #10291f; }.public-service-state.down { color: var(--red); background: #30161e; }.public-service-state.blocked { color: var(--amber); background: #2f2413; }.public-status-page footer { padding-top: 22px; color: var(--muted-2); font-size: 8px; text-align: center; }
+
+/* Advanced status history + chart labels */
+.chart-wrap { position: relative; padding-left: 44px; }
+.chart-y-axis { position: absolute; left: 0; top: 0; bottom: 18px; display: flex; flex-direction: column; justify-content: space-between; color: var(--muted-2); font-size: 8px; text-align: right; width: 38px; }
+.chart-point { fill: transparent; stroke: transparent; cursor: pointer; }
+.chart-point:hover { fill: #6d8cff; stroke: #dbe4ff; stroke-width: 1.5; }
+.public-services article.public-service { display: block; }
+.public-service-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.public-uptime { margin-left: auto; text-align: right; }
+.public-uptime strong { font-size: 12px; }
+.public-uptime span { display: block; margin-top: 3px; color: var(--muted-2); font-size: 8px; }
+.history-bars { display: flex; gap: 2px; margin-top: 12px; }
+.history-bars i { flex: 1; height: 26px; border-radius: 2px; background: #232b38; }
+.history-bars i.up { background: var(--green); opacity: .75; }
+.history-bars i.degraded { background: var(--amber); }
+.history-bars i.down { background: var(--red); }
+.history-axis { display: flex; justify-content: space-between; margin-top: 5px; color: var(--muted-2); font-size: 8px; }
+@media (max-width: 640px) { .history-bars i { height: 18px; } .public-service-head { flex-wrap: wrap; } }

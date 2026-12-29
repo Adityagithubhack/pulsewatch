@@ -161,10 +161,21 @@ class DiagnosticsRead(BaseModel):
     tls_status: str
 
 
+class NotificationChannelHealth(BaseModel):
+    configured: bool
+    attempts: int = 0
+    deliveries: int = 0
+    failures: int = 0
+    last_success_at: str | None = None
+    last_failure_at: str | None = None
+    last_error: str | None = None
+
+
 class NotificationStatus(BaseModel):
     telegram: bool
     webhook: bool
     email: bool
+    channels: dict[str, NotificationChannelHealth] = {}
 
 
 class LoginRequest(BaseModel):

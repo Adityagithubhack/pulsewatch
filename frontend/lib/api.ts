@@ -93,7 +93,8 @@ export type AuditEntry = {
   created_at: string;
 };
 
-export type NotificationStatus = { telegram: boolean; webhook: boolean; email: boolean };
+export type NotificationChannelHealth = { configured: boolean; attempts: number; deliveries: number; failures: number; last_success_at: string | null; last_failure_at: string | null; last_error: string | null };
+export type NotificationStatus = { telegram: boolean; webhook: boolean; email: boolean; channels?: Record<string, NotificationChannelHealth> };
 export type AuthStatus = { enabled: boolean; authenticated: boolean; email: string | null; role: string | null };
 
 async function json<T>(path: string, init?: RequestInit): Promise<T> {

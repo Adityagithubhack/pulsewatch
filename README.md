@@ -34,7 +34,7 @@ The dashboard is connected to real public HTTP services. It displays observed re
 - Configurable `GET` and `HEAD` monitors for public websites and APIs
 - Automated health checks using Celery workers and Celery Beat
 - Live service state, HTTP response code, and latency monitoring
-- Interactive 24-hour, 7-day, and 30-day latency analytics
+- Interactive 24-hour, 7-day, and 30-day latency analytics with axis labels and hover values
 - Fleet uptime, P95 latency, health score, SLO posture, and estimated error budget
 - Dedicated monitor inventory with search, state filters, and CSV export
 - Monitor detail console with recent check history and pause/resume controls
@@ -46,8 +46,9 @@ The dashboard is connected to real public HTTP services. It displays observed re
 - Separate blocked-probe state for WAF and rate-limit responses
 - Exponential retry/backoff for transient network and upstream failures
 - DNS rebinding protection plus live DNS and TLS certificate diagnostics
-- Telegram, generic webhook, and SMTP email incident notifications
-- Customer-facing public status page and JSON status feed
+- Telegram, generic webhook, and SMTP email incident notifications with 3-attempt exponential-backoff retries and per-channel delivery health
+- Proactive daily TLS expiry alerts at 30, 14, 7, 1, and 0 days remaining (deduplicated per threshold)
+- Customer-facing public status page and JSON status feed with 90-day uptime, daily history bars, and recent incidents
 - Prometheus-compatible metrics and database/Redis readiness probes
 - Optional operator authentication with scrypt-hashed passwords and HttpOnly sessions
 - Searchable check history stored in PostgreSQL
@@ -212,7 +213,7 @@ npm audit --omit=dev
 Current verification status:
 
 - GitHub Actions CI is green for the `v1.0.0` release
-- Backend: Ruff validation and 9 automated tests pass
+- Backend: Ruff validation and 22 automated tests pass
 - Frontend: Next.js production build and TypeScript validation pass
 - Docker Compose environment verified locally with PostgreSQL and Redis readiness checks
 
@@ -261,7 +262,7 @@ pulsewatch/
 - OIDC/SSO and managed API-key lifecycle
 - Dedicated remote probe agents for genuine multi-region monitoring
 - Domain-registration expiration monitoring
-- Alert delivery retries, channel health, and escalation policies
+- Escalation policies and on-call rotations
 - Alembic migration workflow replacing compatibility migrations
 
 ## Author

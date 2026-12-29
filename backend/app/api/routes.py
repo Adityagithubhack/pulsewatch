@@ -430,7 +430,7 @@ async def endpoint_diagnostics(
 
 
 @router.get("/notifications/status", response_model=NotificationStatus)
-async def get_notification_status() -> dict[str, bool]:
+async def get_notification_status() -> dict[str, object]:
     return notification_status()
 
 
@@ -459,11 +459,48 @@ async def public_status(db: AsyncSession = Depends(get_db)) -> dict[str, object]
         if summary.blocked
         else "operational"
     )
-    return {
-        "name": "PulseWatch Status",
-        "state": state,
-        "updated_at": datetime.now(UTC),
-        "services": [
+    now = datetime.now(UTC)
+    history_start = (now - timedelta(days=89)).date()
+    services: list[dict[str, object]] = []
+    for endpoint in endpoints:
+        checks = (
+            await db.scalars(
+                select(CheckResult)
+                .where(
+                    CheckResult.endpoint_id == endpoint.id,
+                    CheckResult.checked_at >= now - timedelta(days=90),
+                )
+                .order_by(CheckResult.checked_at.asc())
+            )
+        ).all()
+        measured = [c for c in checks if c.status_code not in {403, 429}]
+        uptime = (
+            round(
+                sum(c.status == CheckStatus.up for c in measured)
+                / len(measured)
+                * 100,
+                3,
+            )
+            if measured
+            else None
+        )
+        by_day: dict[object, list[CheckResult]] = {}
+        for check in measured:
+            by_day.setdefault(check.checked_at.date(), []).append(check)
+        history = []
+        for offset in range(90):
+            day = history_start + timedelta(days=offset)
+            day_checks = by_day.get(day, [])
+            if not day_checks:
+                day_state = "no_data"
+            elif all(c.status == CheckStatus.up for c in day_checks):
+                day_state = "up"
+            elif any(c.status == CheckStatus.up for c in day_checks):
+                day_state = "degraded"
+            else:
+                day_state = "down"
+            history.append({"date": day.isoformat(), "state": day_state})
+        services.append(
             {
                 "name": endpoint.name,
                 "status": (
@@ -476,8 +513,31 @@ async def public_status(db: AsyncSession = Depends(get_db)) -> dict[str, object]
                 "checked_at": endpoint.latest_check.checked_at
                 if endpoint.latest_check
                 else None,
+                "uptime_90d_percentage": uptime,
+                "history_90d": history,
             }
-            for endpoint in endpoints
+        )
+    incident_rows = (
+        await db.execute(
+            select(Incident, Endpoint)
+            .join(Endpoint, Endpoint.id == Incident.endpoint_id)
+            .order_by(Incident.opened_at.desc())
+            .limit(10)
+        )
+    ).all()
+    return {
+        "name": "PulseWatch Status",
+        "state": state,
+        "updated_at": now,
+        "services": services,
+        "recent_incidents": [
+            {
+                "service": endpoint.name,
+                "opened_at": incident.opened_at,
+                "resolved_at": incident.resolved_at,
+                "state": "resolved" if incident.resolved_at else "investigating",
+            }
+            for incident, endpoint in incident_rows
         ],
     }
 

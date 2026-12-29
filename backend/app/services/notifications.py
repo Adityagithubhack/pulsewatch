@@ -1,14 +1,30 @@
 import asyncio
 import smtplib
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from email.message import EmailMessage
 
 import httpx
 
 from app.core.config import settings
 
+MAX_ATTEMPTS = 3
+_channel_health: dict[str, dict[str, object]] = {
+    name: {
+        "configured": False,
+        "attempts": 0,
+        "deliveries": 0,
+        "failures": 0,
+        "last_success_at": None,
+        "last_failure_at": None,
+        "last_error": None,
+    }
+    for name in ("telegram", "webhook", "email")
+}
 
-def notification_status() -> dict[str, bool]:
-    return {
+
+def notification_status() -> dict[str, object]:
+    configured = {
         "telegram": bool(settings.telegram_bot_token and settings.telegram_chat_id),
         "webhook": bool(settings.alert_webhook_url),
         "email": bool(
@@ -19,6 +35,12 @@ def notification_status() -> dict[str, bool]:
             and settings.alert_email_to
         ),
     }
+    channels = {}
+    for name, is_configured in configured.items():
+        health = dict(_channel_health[name])
+        health["configured"] = is_configured
+        channels[name] = health
+    return {**configured, "channels": channels}
 
 
 async def _telegram(message: str) -> None:
@@ -50,23 +72,60 @@ def _email(subject: str, message: str) -> None:
         smtp.send_message(email)
 
 
+async def _deliver_with_retry(
+    channel: str, factory: Callable[[], Awaitable[None]]
+) -> None:
+    """Retry transient alert failures with exponential backoff (1s, 2s)."""
+    health = _channel_health[channel]
+    last_error: Exception | None = None
+    for attempt in range(MAX_ATTEMPTS):
+        health["attempts"] = int(health["attempts"]) + 1
+        try:
+            await factory()
+        except Exception as exc:  # noqa: BLE001 - recorded, then retried/reported
+            last_error = exc
+            if attempt + 1 < MAX_ATTEMPTS:
+                await asyncio.sleep(2**attempt)
+        else:
+            health["deliveries"] = int(health["deliveries"]) + 1
+            health["last_success_at"] = datetime.now(UTC).isoformat()
+            health["last_error"] = None
+            return
+    health["failures"] = int(health["failures"]) + 1
+    health["last_failure_at"] = datetime.now(UTC).isoformat()
+    health["last_error"] = str(last_error)[:200] if last_error else "Delivery failed"
+    if last_error is not None:
+        raise last_error
+
+
 async def send_alert(event: str, endpoint_name: str, detail: str) -> list[str]:
     """Deliver alerts independently so one failed channel cannot block the others."""
     message = f"PulseWatch {event.upper()}\n{endpoint_name}\n{detail}"
-    tasks: list[tuple[str, object]] = []
     status = notification_status()
+    tasks: list[tuple[str, Awaitable[None]]] = []
     if status["telegram"]:
-        tasks.append(("telegram", _telegram(message)))
+        tasks.append(("telegram", _deliver_with_retry("telegram", lambda: _telegram(message))))
     if status["webhook"]:
         tasks.append(
-            ("webhook", _webhook(event, {"service": endpoint_name, "detail": detail}))
+            (
+                "webhook",
+                _deliver_with_retry(
+                    "webhook",
+                    lambda: _webhook(
+                        event, {"service": endpoint_name, "detail": detail}
+                    ),
+                ),
+            )
         )
     if status["email"]:
         tasks.append(
             (
                 "email",
-                asyncio.to_thread(
-                    _email, f"PulseWatch: {event} — {endpoint_name}", message
+                _deliver_with_retry(
+                    "email",
+                    lambda: asyncio.to_thread(
+                        _email, f"PulseWatch: {event} — {endpoint_name}", message
+                    ),
                 ),
             )
         )

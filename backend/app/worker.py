@@ -9,12 +9,17 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models import CheckResult, Endpoint
 from app.services.checks import execute_check_by_id
+from app.services.ssl_alerts import scan_ssl_expiry
 
 celery_app = Celery("pulsewatch", broker=settings.redis_url, backend=settings.redis_url)
 celery_app.conf.beat_schedule = {
     "schedule-due-endpoints": {
         "task": "pulsewatch.schedule_due_endpoints",
         "schedule": 30.0,
+    },
+    "scan-ssl-expiry-daily": {
+        "task": "pulsewatch.scan_ssl_expiry",
+        "schedule": 86400.0,
     }
 }
 celery_app.conf.timezone = "UTC"
@@ -59,3 +64,13 @@ def schedule_due_endpoints() -> int:
     for endpoint_id in due:
         check_endpoint_task.delay(endpoint_id)
     return len(due)
+
+
+async def _scan_ssl() -> int:
+    async with SessionLocal() as db:
+        return await scan_ssl_expiry(db)
+
+
+@celery_app.task(name="pulsewatch.scan_ssl_expiry")
+def scan_ssl_expiry_task() -> int:
+    return asyncio.run(_scan_ssl())
