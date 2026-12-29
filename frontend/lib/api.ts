@@ -14,7 +14,11 @@ export type Check = {
 export type Endpoint = {
   id: string;
   name: string;
+  monitor_type: "http" | "keyword" | "ping" | "port";
   url: string;
+  keyword: string | null;
+  keyword_mode: "exists" | "not_exists";
+  target_port: number | null;
   method: "GET" | "HEAD";
   interval_seconds: number;
   timeout_seconds: number;
