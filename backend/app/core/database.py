@@ -11,7 +11,11 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+engine = create_async_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    connect_args={"ssl": True} if settings.database_ssl else {},
+)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
@@ -34,6 +38,10 @@ async def create_schema() -> None:
             "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS acknowledged_at TIMESTAMPTZ NULL",
             "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS acknowledged_by VARCHAR(120) NULL",
             "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS notes TEXT NULL",
+            "ALTER TABLE endpoints ADD COLUMN IF NOT EXISTS monitor_type VARCHAR(20) NOT NULL DEFAULT 'http'",
+            "ALTER TABLE endpoints ADD COLUMN IF NOT EXISTS keyword VARCHAR(200) NULL",
+            "ALTER TABLE endpoints ADD COLUMN IF NOT EXISTS keyword_mode VARCHAR(20) NOT NULL DEFAULT 'exists'",
+            "ALTER TABLE endpoints ADD COLUMN IF NOT EXISTS target_port INTEGER NULL",
         ]
         for statement in statements:
             await connection.execute(text(statement))
