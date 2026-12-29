@@ -1,0 +1,36 @@
+# PulseWatch free-tier blueprint (Render)
+# Backend runs on Render's free web service with the embedded scheduler,
+# so no Celery worker, beat, or Redis service is required.
+# Pair it with a free Neon Postgres database and deploy the frontend
+# on Vercel. Full walkthrough: docs/FREE_HOSTING.md
+services:
+  - type: web
+    name: pulsewatch-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: EMBEDDED_SCHEDULER
+        value: "true"
+      - key: REDIS_URL
+        value: ""
+      - key: PROBE_REGION
+        value: render-free
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: AUTH_ENABLED
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
