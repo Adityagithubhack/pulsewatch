@@ -32,7 +32,15 @@ class Endpoint(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     name: Mapped[str] = mapped_column(String(120))
+    monitor_type: Mapped[str] = mapped_column(
+        String(20), default="http", server_default="http"
+    )
     url: Mapped[str] = mapped_column(String(2048))
+    keyword: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    keyword_mode: Mapped[str] = mapped_column(
+        String(20), default="exists", server_default="exists"
+    )
+    target_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     method: Mapped[str] = mapped_column(String(8), default="GET")
     interval_seconds: Mapped[int] = mapped_column(Integer, default=60)
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=10)
