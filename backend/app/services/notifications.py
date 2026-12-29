@@ -1,4 +1,5 @@
 import asyncio
+import html
 import smtplib
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -43,12 +44,49 @@ def notification_status() -> dict[str, object]:
     return {**configured, "channels": channels}
 
 
+EVENT_META = {
+    "incident": ("🔴", "Service is DOWN"),
+    "recovery": ("🟢", "Service recovered"),
+    "ssl_expiry": ("🟡", "SSL certificate expiring"),
+    "test": ("🔔", "Test alert"),
+}
+
+
+def format_alert_message(
+    event: str,
+    endpoint_name: str,
+    detail: str,
+    target: str | None = None,
+    monitor_type: str | None = None,
+) -> str:
+    """Rich Telegram message (HTML) with the facts an operator needs first."""
+    icon, title = EVENT_META.get(event, ("⚪", event.replace("_", " ").title()))
+    lines = [f"{icon} <b>{html.escape(title)}</b>", f"<b>{html.escape(endpoint_name)}</b>"]
+    if target:
+        label = (monitor_type or "http").upper()
+        lines.append(f"{label} · <code>{html.escape(target)}</code>")
+    lines.append(html.escape(detail))
+    lines.append(f"🕐 {datetime.now(UTC).strftime('%d %b %Y, %H:%M UTC')}")
+    lines.append("— PulseWatch")
+    return "\n".join(lines)
+
+
 async def _telegram(message: str) -> None:
     url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
+    payload: dict[str, object] = {
+        "chat_id": settings.telegram_chat_id,
+        "text": message,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    if settings.public_base_url.startswith("https://"):
+        payload["reply_markup"] = {
+            "inline_keyboard": [
+                [{"text": "Open status page", "url": f"{settings.public_base_url.rstrip('/')}/status"}]
+            ]
+        }
     async with httpx.AsyncClient(timeout=10) as client:
-        response = await client.post(
-            url, json={"chat_id": settings.telegram_chat_id, "text": message}
-        )
+        response = await client.post(url, json=payload)
         response.raise_for_status()
 
 
@@ -98,9 +136,16 @@ async def _deliver_with_retry(
         raise last_error
 
 
-async def send_alert(event: str, endpoint_name: str, detail: str) -> list[str]:
+async def send_alert(
+    event: str,
+    endpoint_name: str,
+    detail: str,
+    target: str | None = None,
+    monitor_type: str | None = None,
+) -> list[str]:
     """Deliver alerts independently so one failed channel cannot block the others."""
-    message = f"PulseWatch {event.upper()}\n{endpoint_name}\n{detail}"
+    message = format_alert_message(event, endpoint_name, detail, target, monitor_type)
+    plain = f"PulseWatch {event.upper()}\n{endpoint_name}\n{detail}"
     status = notification_status()
     tasks: list[tuple[str, Awaitable[None]]] = []
     if status["telegram"]:
@@ -112,7 +157,13 @@ async def send_alert(event: str, endpoint_name: str, detail: str) -> list[str]:
                 _deliver_with_retry(
                     "webhook",
                     lambda: _webhook(
-                        event, {"service": endpoint_name, "detail": detail}
+                        event,
+                        {
+                            "service": endpoint_name,
+                            "detail": detail,
+                            "target": target,
+                            "monitor_type": monitor_type,
+                        },
                     ),
                 ),
             )
@@ -124,7 +175,7 @@ async def send_alert(event: str, endpoint_name: str, detail: str) -> list[str]:
                 _deliver_with_retry(
                     "email",
                     lambda: asyncio.to_thread(
-                        _email, f"PulseWatch: {event} — {endpoint_name}", message
+                        _email, f"PulseWatch: {event} — {endpoint_name}", plain
                     ),
                 ),
             )
