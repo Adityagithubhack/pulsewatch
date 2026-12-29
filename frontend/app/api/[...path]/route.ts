@@ -10,7 +10,7 @@ type Check = { id: string; endpoint_id: string; status: "up" | "down"; availabil
 type Endpoint = { id: string; name: string; monitor_type: string; url: string; keyword: string | null; keyword_mode: string; target_port: number | null; method: string; interval_seconds: number; timeout_seconds: number; expected_status: number; failure_threshold: number; recovery_threshold: number; ssl_expiry_enabled: boolean; is_active: boolean; created_at: string; latest_check: Check | null };
 
 const seed: Array<[string, string]> = [
-  ["PulseWatch", "https://pulsewatch-app.vercel.app"],
+  ["PulseWatch", "https://pulsewatchlive.vercel.app"],
   ["Brahma", "https://automation-hub-brahma.vercel.app"],
   ["Twiggy Genie", "https://twiggy-genie-omega.vercel.app"],
   ["Portfolio", "https://adityacool-dev.vercel.app"],

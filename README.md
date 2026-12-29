@@ -24,10 +24,10 @@ The project uses asynchronous API handlers, background task processing, persiste
 ## Dashboard Preview
 
 <p align="center">
-  <img src="https://pulsewatch-app.vercel.app/preview.jpg" alt="PulseWatch web dashboard with left-side back navigation, uptime, latency, SLO, incidents, and monitor inventory" width="100%" />
+  <img src="https://pulsewatchlive.vercel.app/preview.jpg" alt="PulseWatch web dashboard with left-side back navigation, uptime, latency, SLO, incidents, and monitor inventory" width="100%" />
 </p>
 
-**Live demo:** https://pulsewatch-app.vercel.app · **Public status:** https://pulsewatch-app.vercel.app/status
+**Live demo:** https://pulsewatchlive.vercel.app · **Public status:** https://pulsewatchlive.vercel.app/status
 
 The dashboard is connected to real public HTTP services. It displays observed response codes and latency rather than sample data.
 

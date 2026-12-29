@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pulsewatch-app.vercel.app"),
+  metadataBase: new URL("https://pulsewatchlive.vercel.app"),
   title: "PulseWatch | Observability Console",
   description: "Uptime, latency, SLO, and incident intelligence for modern services",
   openGraph: {
