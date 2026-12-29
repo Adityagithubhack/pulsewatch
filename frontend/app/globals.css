@@ -234,3 +234,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .page-intro { display: grid; }
 }
 @media (max-width: 760px) { .version-tag { display: none; } }
+
+/* Left-side back navigation — dashboard, drawer, dialogs, status, and sign in */
+.back-button { flex: none; min-height: 38px; display: inline-flex; align-items: center; gap: 7px; padding: 0 13px 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #0d121c; color: #c6cedd; font-size: 12px; font-weight: 650; line-height: 1; transition: border-color .18s, background .18s, color .18s, transform .18s; }
+.back-button:hover { border-color: #3a4a6b; background: #141b2a; color: var(--text); }
+.back-button:active { transform: translateX(-1px); }
+.back-button-arrow { color: #91a5ff; font-size: 17px; font-weight: 500; line-height: 1; }
+.workspace-header { gap: 18px; }
+.workspace-header-left { min-width: 0; display: flex; align-items: center; gap: 14px; }
+.workspace-header-copy { min-width: 0; }
+.workspace-header-copy p, .workspace-header-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-actions { flex: none; }
+.modal-header { align-items: flex-start; gap: 14px; }
+.modal-header-copy, .drawer-header-copy { min-width: 0; flex: 1; }
+.drawer-header { align-items: flex-start; gap: 14px; }
+.public-header-left { min-width: 0; display: flex; align-items: center; gap: 14px; }
+.login-card { position: relative; padding-top: 66px; }
+.login-back { position: absolute; top: 18px; left: 18px; }
+
+@media (max-width: 760px) {
+  .back-button { min-height: 40px; padding: 0 11px 0 8px; border-radius: 11px; font-size: 12px; }
+  .workspace-header { gap: 10px; }
+  .workspace-header-left { gap: 10px; }
+  .workspace-header-copy p { display: none; }
+  .header-actions { gap: 7px; }
+  .modal-header, .drawer-header { gap: 10px; }
+  .public-header-left { gap: 10px; }
+  .login-card { padding-top: 66px; }
+  .login-back { top: 14px; left: 14px; }
+}
+@media (max-width: 420px) {
+  .public-status-page > header > span { display: none; }
+}

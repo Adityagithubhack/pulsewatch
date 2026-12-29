@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BackButton } from "../../components/BackButton";
 import { API_URL } from "../../lib/api";
 
 type HistoryDay = { date: string; state: "up" | "degraded" | "down" | "no_data" };
@@ -49,9 +50,12 @@ export default function StatusPage() {
   return (
     <main className="public-status-page">
       <header>
-        <a href="/" className="public-brand">
-          <span className="brand-mark"><i /><i /><i /></span>PulseWatch
-        </a>
+        <div className="public-header-left">
+          <BackButton />
+          <a href="/" className="public-brand">
+            <span className="brand-mark"><i /><i /><i /></span>PulseWatch
+          </a>
+        </div>
         <span>Service Status</span>
       </header>
       <section className="status-hero">

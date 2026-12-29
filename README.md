@@ -6,7 +6,7 @@
 
 Monitor public websites and APIs, measure service reliability, and track incidents from a focused operations dashboard.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.3-black?logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -24,8 +24,10 @@ The project uses asynchronous API handlers, background task processing, persiste
 ## Dashboard Preview
 
 <p align="center">
-  <img src="assets/pulsewatch-dashboard.png" alt="PulseWatch operations dashboard with uptime, latency, SLO, incidents, and monitor inventory" width="100%" />
+  <img src="https://pulsewatch-app.vercel.app/preview.jpg" alt="PulseWatch web dashboard with left-side back navigation, uptime, latency, SLO, incidents, and monitor inventory" width="100%" />
 </p>
+
+**Live demo:** https://pulsewatch-app.vercel.app · **Public status:** https://pulsewatch-app.vercel.app/status
 
 The dashboard is connected to real public HTTP services. It displays observed response codes and latency rather than sample data.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Left-side Back navigation across the dashboard, monitor drawer, dialogs, public status page, and sign-in page, with in-app view history on mobile and desktop.
+
 ## v1.1.0 — 2026-12-30
 
 - Professional mobile experience: bottom app navigation, compact KPI cards, card-style monitor rows, larger touch targets, and bottom-sheet dialogs.
