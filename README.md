@@ -32,7 +32,8 @@ The dashboard is connected to real public HTTP services. It displays observed re
 ## Features
 
 - Configurable `GET` and `HEAD` monitors for public websites and APIs
-- Automated health checks using Celery workers and Celery Beat
+- Four monitor types: HTTP/HTTPS, keyword-on-page (exists / must-not-exist), ICMP ping, and TCP port
+- Automated health checks using Celery workers and Celery Beat, or the embedded scheduler for free single-service hosting
 - Live service state, HTTP response code, and latency monitoring
 - Interactive 24-hour, 7-day, and 30-day latency analytics with axis labels and hover values
 - Fleet uptime, P95 latency, health score, SLO posture, and estimated error budget
@@ -46,7 +47,7 @@ The dashboard is connected to real public HTTP services. It displays observed re
 - Separate blocked-probe state for WAF and rate-limit responses
 - Exponential retry/backoff for transient network and upstream failures
 - DNS rebinding protection plus live DNS and TLS certificate diagnostics
-- Telegram, generic webhook, and SMTP email incident notifications with 3-attempt exponential-backoff retries and per-channel delivery health
+- Rich Telegram alerts (🔴 down / 🟢 recovered / 🟡 SSL expiring, target, reason, time, status-page button), generic webhook, and SMTP email notifications with 3-attempt exponential-backoff retries and per-channel delivery health
 - Proactive daily TLS expiry alerts at 30, 14, 7, 1, and 0 days remaining (deduplicated per threshold)
 - Customer-facing public status page and JSON status feed with 90-day uptime, daily history bars, and recent incidents
 - Prometheus-compatible metrics and database/Redis readiness probes
@@ -213,7 +214,7 @@ npm audit --omit=dev
 Current verification status:
 
 - GitHub Actions CI is green for the `v1.0.0` release
-- Backend: Ruff validation and 22 automated tests pass
+- Backend: Ruff validation and 29 automated tests pass
 - Frontend: Next.js production build and TypeScript validation pass
 - Docker Compose environment verified locally with PostgreSQL and Redis readiness checks
 
@@ -230,6 +231,8 @@ The GitHub Actions pipeline validates every push and pull request by running:
 A separate guarded workflow can deploy successful `main` builds to a DigitalOcean server through SSH. Deployment stays disabled until the required secrets and the `ENABLE_DEPLOY` repository variable are configured.
 
 See [DigitalOcean Deployment](docs/DEPLOYMENT.md) for the complete server and GitHub configuration.
+
+**Free hosting:** PulseWatch runs live for free on Vercel (frontend) + Render (backend, `render.yaml`) + Neon (Postgres) using the embedded scheduler — no Celery or Redis required. See the [Free Hosting Guide](docs/FREE_HOSTING.md), including the honest free-tier limits.
 See [Operations Guide](docs/OPERATIONS.md) for authentication, notifications, incident policy, and production endpoints.
 
 ## Project Structure
