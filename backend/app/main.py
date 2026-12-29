@@ -1,3 +1,4 @@
+import asyncio
 import json
 from contextlib import asynccontextmanager
 
@@ -16,7 +17,16 @@ from app.services.auth import bootstrap_operator
 async def lifespan(_: FastAPI):
     await create_schema()
     await bootstrap_operator()
-    yield
+    task = None
+    if settings.embedded_scheduler:
+        from app.services.scheduler import scheduler_loop
+
+        task = asyncio.create_task(scheduler_loop())
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
 
 
 app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
@@ -37,18 +47,25 @@ async def health() -> dict[str, str]:
 
 @app.get("/health/ready")
 async def readiness() -> dict[str, str]:
-    redis = Redis.from_url(settings.redis_url, decode_responses=True)
     try:
         async with SessionLocal() as db:
             await db.execute(text("SELECT 1"))
-        await redis.ping()
+        if settings.redis_url:
+            redis = Redis.from_url(settings.redis_url, decode_responses=True)
+            try:
+                await redis.ping()
+            finally:
+                await redis.aclose()
     except Exception as exc:
         raise HTTPException(
             status_code=503, detail="A required dependency is unavailable"
         ) from exc
-    finally:
-        await redis.aclose()
-    return {"status": "ready", "database": "ok", "redis": "ok"}
+    return {
+        "status": "ready",
+        "database": "ok",
+        "redis": "ok" if settings.redis_url else "disabled",
+        "scheduler": "embedded" if settings.embedded_scheduler else "celery",
+    }
 
 
 @app.get("/metrics", response_class=Response)
@@ -80,6 +97,10 @@ async def prometheus_metrics() -> Response:
 @app.websocket("/ws/checks")
 async def check_events(websocket: WebSocket) -> None:
     await websocket.accept()
+    if not settings.redis_url:
+        await websocket.send_json({"type": "live_events_disabled"})
+        await websocket.close()
+        return
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
     pubsub = redis.pubsub()
     await pubsub.subscribe("pulsewatch:checks")
