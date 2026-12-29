@@ -1,0 +1,8 @@
+# Changelog
+
+## v1.1.0 — 2026-12-30
+
+- Professional mobile experience: bottom app navigation, compact KPI cards, card-style monitor rows, larger touch targets, and bottom-sheet dialogs.
+- Desktop polish: refined spacing, focus states, hover feedback, and readable status text.
+- Live checks served from Vercel, so the dashboard and public status page load without a separate backend.
+- Simple production domain: https://pulsewatch-app.vercel.app
